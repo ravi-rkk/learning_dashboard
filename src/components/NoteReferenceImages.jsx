@@ -123,6 +123,51 @@ const inputStyle = {
   boxSizing: 'border-box',
 };
 
+function compressImageFile(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve(null);
+    reader.onload = () => {
+      const original = reader.result;
+      // Keep small images, SVGs, and GIFs untouched
+      if (
+        typeof original !== 'string' ||
+        file.type === 'image/svg+xml' ||
+        file.type === 'image/gif' ||
+        file.size <= 180 * 1024
+      ) {
+        resolve(original);
+        return;
+      }
+
+      const img = new Image();
+      img.onerror = () => resolve(original);
+      img.onload = () => {
+        const maxDim = 1400;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const scale = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(original);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/webp', 0.82);
+        resolve(compressed.length < original.length ? compressed : original);
+      };
+      img.src = original;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /** Edit images: URLs, captions, upload */
 export function NoteImageEditor({ images, onChange }) {
   const fileRef = useRef(null);
@@ -141,15 +186,14 @@ export function NoteImageEditor({ images, onChange }) {
     onChange([...list, { url: '', caption: '' }]);
   }
 
-  function handleFile(e) {
+  async function handleFile(e) {
     const file = e.target.files?.[0];
-    if (!file || !file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      onChange([...list, { url: reader.result, caption: file.name }]);
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const dataUrl = await compressImageFile(file);
+    if (dataUrl) {
+      onChange([...list, { url: dataUrl, caption: file.name }]);
+    }
   }
 
   return (

@@ -21,12 +21,30 @@ function readBody(req) {
   });
 }
 
+function readNotesFile() {
+  const file = fs.existsSync(STORE_SRC) ? STORE_SRC : STORE_PUBLIC;
+  const raw = fs.readFileSync(file, 'utf8');
+  return JSON.parse(raw);
+}
+
 function writeNotesFile(data) {
   const json = JSON.stringify(data, null, 2);
   fs.mkdirSync(path.dirname(STORE_SRC), { recursive: true });
   fs.writeFileSync(STORE_SRC, json, 'utf8');
   fs.mkdirSync(path.dirname(STORE_PUBLIC), { recursive: true });
   fs.writeFileSync(STORE_PUBLIC, json, 'utf8');
+}
+
+function applyNotePatch(list, patch) {
+  const items = Array.isArray(list) ? list : [];
+  if (patch.op === 'delete') {
+    return items.filter(item => String(item.id) !== String(patch.noteId));
+  }
+  const idx = items.findIndex(item => String(item.id) === String(patch.note?.id));
+  if (idx >= 0) {
+    return items.map((item, i) => (i === idx ? patch.note : item));
+  }
+  return [...items, patch.note];
 }
 
 export function notesApiPlugin() {
@@ -47,6 +65,39 @@ export function notesApiPlugin() {
           } catch {
             res.statusCode = 404;
             res.end(JSON.stringify({ error: 'notes-store.json not found' }));
+          }
+          return;
+        }
+
+        if (url === '/api/notes' && req.method === 'PATCH') {
+          try {
+            const body = await readBody(req);
+            const payload = JSON.parse(body || '{}');
+            let current = {};
+            try {
+              current = readNotesFile();
+            } catch {
+              current = {};
+            }
+
+            if (payload?.notePatch) {
+              const { slug, op, note, noteId } = payload.notePatch;
+              current = {
+                ...current,
+                [slug]: applyNotePatch(current[slug], { op, note, noteId }),
+              };
+            } else {
+              const changedKeys = payload?.keys && typeof payload.keys === 'object' ? payload.keys : payload;
+              current = { ...current, ...changedKeys };
+            }
+
+            writeNotesFile(current);
+            res.setHeader('Content-Type', 'application/json');
+            res.statusCode = 200;
+            res.end(JSON.stringify({ ok: true }));
+          } catch (err) {
+            res.statusCode = 500;
+            res.end(JSON.stringify({ error: String(err.message || err) }));
           }
           return;
         }

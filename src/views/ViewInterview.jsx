@@ -3,9 +3,9 @@ import { T, FONTS } from '../tokens';
 import { IQ, IQ_TOPIC_FILTERS } from '../data';
 
 const DIFF_STYLE = {
-  Easy:   { bg:'rgba(0,255,179,0.08)',  color:'#00ffb3' },
-  Medium: { bg:'rgba(255,204,0,0.08)',  color:'#ffcc00' },
-  Hard:   { bg:'rgba(255,77,158,0.08)', color:'#ff4d9e' },
+  Easy:   { bg:'rgba(5,150,105,0.08)',  color:'#059669' },
+  Medium: { bg:'rgba(217,119,6,0.08)',  color:'#d97706' },
+  Hard:   { bg:'rgba(225,29,72,0.08)', color:'#e11d48' },
 };
 
 const DOMAIN_TABS = ['All', 'Full Stack', 'Frontend', 'Backend', 'DevOps'];
@@ -288,8 +288,8 @@ export default function ViewInterview({ notes, setNotes, canEdit = false }) {
               onClick={() => handleDomainChange(tab)}
               style={{
                 fontFamily: FONTS.mono, fontSize: 12, padding: '7px 16px', borderRadius: 8,
-                border: `1px solid ${isActive ? T.cyan + '55' : T.border}`,
-                background: isActive ? 'rgba(0,212,255,0.1)' : 'transparent',
+                border: `1px solid ${isActive ? T.primaryBorder : T.border}`,
+                background: isActive ? T.primarySoft : 'transparent',
                 color: isActive ? T.cyan : T.muted,
                 cursor: 'pointer', transition: 'all 0.15s',
               }}
@@ -416,7 +416,7 @@ export default function ViewInterview({ notes, setNotes, canEdit = false }) {
         <div
           style={{
             background: T.surface,
-            border: `1px solid ${T.green}44`,
+            border: `1px solid ${T.greenBorder}`,
             borderRadius: 12,
             marginBottom: 16,
             padding: '20px 22px',
@@ -528,7 +528,7 @@ export default function ViewInterview({ notes, setNotes, canEdit = false }) {
               key={item.key}
               style={{
                 background: T.surface,
-                border: `1px solid ${T.cyan}44`,
+                border: `1px solid ${T.primaryBorder}`,
                 borderRadius: 12,
                 marginBottom: 10,
                 padding: '20px 22px',

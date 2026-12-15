@@ -1,0 +1,276 @@
+/* ==========================================================================
+   DevAtlas Central Theme & Shared UI Components
+   Change colors, fonts, radii, or button styles here to update the whole site.
+   ========================================================================== */
+
+:root {
+  /* ── Brand & Primary Action Colors ── */
+  --color-primary: #0056d2;
+  --color-primary-hover: #00419e;
+  --color-primary-soft: #eff6ff;
+  --color-primary-border: #bfdbfe;
+  --color-primary-ring: rgba(0, 86, 210, 0.14);
+  --color-primary-shadow: rgba(0, 86, 210, 0.22);
+
+  /* ── Surface & Canvas Colors ── */
+  --color-bg: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafbfc;
+  --color-surface-2: #f1f5f9;
+  --color-surface-3: #e2e8f0;
+  --color-player-bar: #1c1d1f;
+
+  /* ── Borders ── */
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+
+  /* ── Text Hierarchy ── */
+  --color-text: #1f2937;
+  --color-text-strong: #111827;
+  --color-muted: #6b7280;
+  --color-dim: #9ca3af;
+
+  /* ── Semantic / Status Colors ── */
+  --color-success: #0e8a4b;
+  --color-success-hover: #0a6d3b;
+  --color-success-soft: #ecfdf5;
+  --color-success-border: #a7f3d0;
+
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
+
+  --color-orange: #c2410c;
+  --color-pink: #be123c;
+  --color-purple: #5624d0;
+
+  /* ── Typography ── */
+  --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* ── Radii & Shadows ── */
+  --radius-btn: 8px;
+  --radius-input: 8px;
+  --radius-card: 12px;
+  --radius-card-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+  --shadow-dropdown: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+/* ==========================================================================
+   Unified Buttons (used across Login, Dashboard, Notes, Reader, Interview)
+   ========================================================================== */
+
+.da-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.da-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+  pointer-events: none;
+}
+
+.da-btn-sm {
+  padding: 5px 11px;
+  font-size: 12px;
+  gap: 5px;
+}
+
+.da-btn-lg {
+  padding: 11px 18px;
+  font-size: 14px;
+}
+
+.da-btn-block {
+  width: 100%;
+}
+
+/* Primary CTA Button */
+.da-btn-primary {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 6px var(--color-primary-shadow);
+}
+
+.da-btn-primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+/* Secondary Outlined Button */
+.da-btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.da-btn-secondary:hover {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-muted);
+}
+
+/* Subtle Ghost Button */
+.da-btn-ghost {
+  background: transparent;
+  color: var(--color-muted);
+  border-color: transparent;
+}
+
+.da-btn-ghost:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* Success Button (Save / Complete) */
+.da-btn-success {
+  background: var(--color-success);
+  color: #ffffff;
+  border-color: var(--color-success);
+}
+
+.da-btn-success:hover {
+  background: var(--color-success-hover);
+  border-color: var(--color-success-hover);
+}
+
+/* Soft Success Button (Active toggle) */
+.da-btn-success-soft {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
+}
+
+/* Soft Danger Button (Delete / Sign out) */
+.da-btn-danger-soft {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+}
+
+.da-btn-danger-soft:hover {
+  background: #fee2e2;
+}
+
+/* Dark Header Ghost Button (for Course Player top bar) */
+.da-btn-dark-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.da-btn-dark-ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Unified Cards, Inputs, Pills & Progress Bars
+   ========================================================================== */
+
+.da-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.da-card-interactive {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.da-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.da-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  font-family: var(--font-body);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.da-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
+}
+
+.da-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.da-status-complete {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
+}
+
+.da-status-progress {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-color: var(--color-primary-border);
+}
+
+.da-status-pending {
+  background: var(--color-surface-2);
+  color: #4b5563;
+  border-color: var(--color-border);
+}
+
+.da-progress-track {
+  height: 7px;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.da-progress-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-pill);
+  transition: width 0.4s ease;
+}
+
+.da-progress-fill.is-complete {
+  background: var(--color-success);
+}

@@ -48,7 +48,7 @@ function DomainCard({ domain, onClick, canEdit, onAddTopic }) {
                   onClick={() => setIsAdding(true)}
                   style={{
                     fontFamily: FONTS.mono, fontSize: 11, padding: '4px 10px',
-                    background: 'rgba(0,212,255,0.06)', border: `1px dashed ${T.cyan}55`,
+                    background: T.primarySoft, border: `1px dashed ${T.primaryBorder}`,
                     borderRadius: 5, color: T.cyan, cursor: 'pointer', transition: 'all 0.15s'
                   }}
                   onMouseEnter={e => { e.target.style.background = 'rgba(0,212,255,0.12)'; }}
@@ -65,7 +65,7 @@ function DomainCard({ domain, onClick, canEdit, onAddTopic }) {
                     placeholder="New topic..."
                     autoFocus
                     style={{
-                      background: T.surface2, border: `1px solid ${T.cyan}88`,
+                      background: T.surface2, border: `1px solid ${T.primary}`,
                       borderRadius: 5, padding: '3px 8px', fontSize: 11, color: T.text,
                       fontFamily: FONTS.body, outline: 'none', width: 100
                     }}

@@ -103,8 +103,8 @@ export default function ViewProfile({ user, domains = [], notes = {} }) {
               <tr key={r.label} style={{ borderBottom: i < summaryRows.length-1 ? `1px solid ${T.border}` : 'none' }}>
                 <td style={{ padding:'13px 18px', fontSize:13.5, color:T.text }}>{r.icon} {r.label}</td>
                 <td style={{ padding:'13px 18px', fontFamily:FONTS.mono, fontSize:13, color:T.muted }}>{r.total}</td>
-                <td style={{ padding:'13px 18px', fontFamily:FONTS.mono, fontSize:13, color:'#00ffb3' }}>{r.done}</td>
-                <td style={{ padding:'13px 18px', fontFamily:FONTS.mono, fontSize:13, color:'#ffcc00' }}>{r.pending}</td>
+                <td style={{ padding:'13px 18px', fontFamily:FONTS.mono, fontSize:13, color:T.green, fontWeight:600 }}>{r.done}</td>
+                <td style={{ padding:'13px 18px', fontFamily:FONTS.mono, fontSize:13, color:T.yellow, fontWeight:600 }}>{r.pending}</td>
                 <td style={{ padding:'13px 18px', fontFamily:FONTS.mono, fontSize:13, color:T.muted }}>{r.iq}</td>
                 <td style={{ padding:'13px 18px' }}>
                   <span style={{ fontFamily:FONTS.mono, fontSize:12, padding:'3px 12px',

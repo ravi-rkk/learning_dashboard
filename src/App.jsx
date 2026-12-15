@@ -1,10 +1,23 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  Menu,
+  X,
+  BarChart3,
+  MessageSquareText,
+  LogOut,
+  Sparkles,
+  Award,
+  Flame,
+} from 'lucide-react';
 import './index.css';
 import { T, FONTS } from './tokens';
-import { VIEW_META, DEFAULT_NOTES_V2, USERS, DOMAINS, IQ } from './data';
+import { DEFAULT_NOTES_V2, USERS, DOMAINS } from './data';
 import {
   fetchNotes,
-  persistNotes,
+  persistNotesChange,
   isAdmin,
   NOTES_UPDATED_EVENT,
 } from './utils/notesApi';
@@ -13,6 +26,9 @@ const AUTH_STORAGE_KEY = 'devatlas_user';
 
 function getSavedUser() {
   try {
+    if (typeof window !== 'undefined' && (window.location.search.includes('login') || window.location.hash.includes('login'))) {
+      return null;
+    }
     const username = localStorage.getItem(AUTH_STORAGE_KEY);
     if (username && USERS[username]) return username;
     if (username) localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -45,43 +61,6 @@ import ViewNotes    from './views/ViewNotes';
 import ViewInterview from './views/ViewInterview';
 import ViewProfile  from './views/ViewProfile';
 
-/* ─── Stats Strip ─── */
-function StatsStrip({ notes = {} }) {
-  const allNotes = Object.entries(notes).flatMap(([slug, arr]) => {
-    if (slug.startsWith('_')) return [];
-    return arr;
-  });
-  const total = allNotes.length;
-  const completed = allNotes.filter(n => n.status === 'Complete').length;
-  const pending = allNotes.filter(n => n.status === 'In Progress' || n.status === 'Pending').length;
-  
-  const iqCount = IQ.reduce((acc, curr) => acc + (curr.questions?.length || 0), 0);
-
-  const stats = [
-    { icon:'📚', value: total, label:'Total Notes',   color:'#00d4ff' },
-    { icon:'✅', value: completed, label:'Completed',     color:'#00ffb3' },
-    { icon:'⏳', value: pending, label:'Pending',        color:'#ffcc00' },
-    { icon:'💬', value: iqCount, label:"Interview Q's", color:'#9b72ff' },
-  ];
-
-  return (
-    <div className="stats-grid grid grid-cols-4 gap-4 mb-8">
-      {stats.map(({ icon, value, label, color }) => (
-        <div key={label} className="stat-card relative overflow-hidden"
-          style={{ background:T.surface, border:`1px solid ${T.border}`,
-            borderRadius:12, padding:'18px 20px', transition:'border-color 0.2s' }}>
-          <div style={{ position:'absolute', top:-12, right:-12, width:60, height:60,
-            borderRadius:'50%', background:color, opacity:0.08 }} />
-          <div style={{ fontSize:20, marginBottom:12 }}>{icon}</div>
-          <div className="stat-value" style={{ fontFamily:FONTS.heading, fontWeight:700, fontSize:28, color:T.text,
-            lineHeight:1, marginBottom:6 }}>{value}</div>
-          <div style={{ fontFamily:FONTS.mono, fontSize:12, color:T.muted }}>{label}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /* ─── Text highlighter ─── */
 function HighlightText({ text, query }) {
   if (!query || query.length < 2) return <>{text}</>;
@@ -92,8 +71,8 @@ function HighlightText({ text, query }) {
       {parts.map((part, i) =>
         regex.test(part) ? (
           <mark key={i} style={{
-            background:  'rgba(0,212,255,0.2)',
-            color:       T.cyan,
+            background:  'rgba(0,86,210,0.14)',
+            color:       T.primary,
             borderRadius: 3,
             padding:     '0 2px',
             fontStyle:   'normal',
@@ -106,12 +85,10 @@ function HighlightText({ text, query }) {
   );
 }
 
-
-
 const STATUS_STYLE = {
-  'Complete':    { bg:'rgba(0,255,179,0.08)',  color:'#00ffb3' },
-  'In Progress': { bg:'rgba(0,212,255,0.08)',  color:'#00d4ff' },
-  'Pending':     { bg:'rgba(255,204,0,0.08)',  color:'#ffcc00' },
+  'Complete':    { bg:'rgba(14,138,75,0.1)',  color:'#0e8a4b' },
+  'In Progress': { bg:'rgba(0,86,210,0.1)',   color:'#0056d2' },
+  'Pending':     { bg:'rgba(107,114,128,0.1)',color:'#4b5563' },
 };
 
 /* ─── Search Results View ─── */
@@ -133,9 +110,14 @@ function SearchResults({ query, notes, onOpenDrawer, domains = [] }) {
   if (results.length === 0) {
     return (
       <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
-        justifyContent:'center', padding:'80px 20px', gap:16 }}>
-        <div style={{ fontSize:48 }}>🔍</div>
-        <div style={{ fontFamily:"'Clash Display','Outfit',sans-serif", fontSize:20,
+        justifyContent:'center', padding:'80px 20px', gap:14 }}>
+        <div style={{
+          width: 56, height: 56, borderRadius: '50%', background: '#eff6ff',
+          color: T.primary, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Search size={24} />
+        </div>
+        <div style={{ fontFamily:FONTS.heading, fontSize:20,
           fontWeight:700, color:T.text }}>No results found</div>
         <div style={{ fontFamily:FONTS.body, fontSize:14, color:T.muted }}>
           Try searching for a topic, tag, or keyword
@@ -148,12 +130,12 @@ function SearchResults({ query, notes, onOpenDrawer, domains = [] }) {
     <div>
       {/* Header */}
       <div style={{ marginBottom:20 }}>
-        <div style={{ fontFamily:"'Clash Display','Outfit',sans-serif", fontSize:19,
+        <div style={{ fontFamily:FONTS.heading, fontSize:19,
           fontWeight:700, color:T.text, marginBottom:4 }}>
           Results for &ldquo;{query}&rdquo;
         </div>
         <div style={{ fontSize:13, color:T.muted, fontFamily:FONTS.body }}>
-          {results.length} result{results.length !== 1 ? 's' : ''} across all domains
+          {results.length} result{results.length !== 1 ? 's' : ''} across all tracks
         </div>
       </div>
 
@@ -263,84 +245,255 @@ function SearchResults({ query, notes, onOpenDrawer, domains = [] }) {
 }
 
 /* ─── Topbar ─── */
-function Topbar({ view, searchQuery, setSearchQuery, onMenuOpen }) {
+function Topbar({ searchQuery, setSearchQuery, onMenuOpen, user, onLogout, onNav }) {
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const isSearching = searchQuery.length >= 2;
-  const meta = isSearching
-    ? { title:'Search', sub:'Searching across all domains…' }
-    : (VIEW_META[view] || VIEW_META.home);
+
+  const displayName = user ? (user.toLowerCase() === 'admin' ? 'Admin' : user.charAt(0).toUpperCase() + user.slice(1)) : 'Admin';
+  const roleName = user === 'admin' ? 'Admin' : 'Student';
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        const input = document.getElementById('global-search-input');
+        if (input) input.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="topbar-row">
-      <div className="flex items-start gap-3 min-w-0 flex-1">
+      {/* Left: Mobile Menu + Search */}
+      <div className="flex items-center gap-3 min-w-0 flex-1" style={{ minWidth: 'min(220px, 100%)' }}>
         <button
           type="button"
           className="mobile-menu-btn"
           onClick={onMenuOpen}
           aria-label="Open menu"
         >
-          ☰
+          <Menu size={18} />
         </button>
-        <div className="min-w-0 flex-1">
-          <h1 className="topbar-title" style={{ fontFamily:FONTS.heading, fontWeight:700, fontSize:26, color:T.text,
-            margin:0, lineHeight:1.1 }}>{meta.title}</h1>
-          <p style={{ color:T.muted, fontSize:14, marginTop:6, marginBottom:0 }}>{meta.sub}</p>
+
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          background: '#ffffff',
+          border: `1px solid ${isSearching ? T.primary : T.border}`,
+          borderRadius: 10,
+          padding: '2px 12px 2px 14px',
+          width: '100%',
+          maxWidth: 460,
+          boxShadow: isSearching ? '0 0 0 3px rgba(0, 86, 210, 0.12)' : '0 1px 2px rgba(15, 23, 42, 0.03)',
+          transition: 'all 0.2s ease',
+        }}>
+          <Search size={16} color={isSearching ? T.primary : T.dim} style={{ flexShrink: 0 }} />
+          <input
+            id="global-search-input"
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search courses, topics, or notes..."
+            style={{
+              background: 'transparent',
+              border: 'none',
+              outline: 'none',
+              fontFamily: FONTS.body,
+              fontSize: 13.5,
+              color: T.text,
+              padding: '9px 0',
+              width: '100%',
+            }}
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              title="Clear search"
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: T.dim, display: 'flex', alignItems: 'center', padding: 2,
+              }}
+            >
+              <X size={15} />
+            </button>
+          ) : (
+            <div style={{
+              fontFamily: FONTS.mono,
+              fontSize: 10.5,
+              fontWeight: 600,
+              padding: '2px 6px',
+              borderRadius: 5,
+              background: T.surface2,
+              color: T.dim,
+              border: `1px solid ${T.border}`,
+              flexShrink: 0,
+              userSelect: 'none',
+            }}>
+              ⌘K
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="topbar-search" style={{
-        background:   T.surface,
-        border:       `1px solid ${isSearching ? T.cyan + '55' : T.border}`,
-        borderRadius: 8,
-        padding:      '0 12px',
-        transition:   'border-color 0.2s',
-      }}>
-        <span style={{ fontSize:13, color:T.dim, flexShrink:0 }}>🔍</span>
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Search notes..."
-          style={{
-            background:  'transparent',
-            border:      'none',
-            outline:     'none',
-            fontFamily:  FONTS.mono,
-            fontSize:    13,
-            color:       T.text,
-            padding:     '9px 0',
-            width:       '100%',
-            caretColor:  T.cyan,
-          }}
-        />
-        {searchQuery && (
+      {/* Right: Notifications + User Profile Chip */}
+      <div className="flex items-center gap-3 flex-shrink-0">
+        <div style={{ position: 'relative' }}>
           <button
-            onClick={() => setSearchQuery('')}
-            title="Clear search"
+            type="button"
+            onClick={() => setShowNotifications(v => !v)}
+            aria-label="Notifications"
             style={{
-              background:   'none',
-              border:       'none',
-              cursor:       'pointer',
-              color:        T.muted,
-              fontSize:     14,
-              lineHeight:   1,
-              padding:      '2px',
-              borderRadius: 3,
-              flexShrink:   0,
-              transition:   'color 0.15s',
+              width: 38, height: 38, borderRadius: '50%',
+              background: '#ffffff', border: `1px solid ${T.border}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#4b5563', cursor: 'pointer',
+              position: 'relative', boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
             }}
-            onMouseEnter={e => (e.currentTarget.style.color = T.pink)}
-            onMouseLeave={e => (e.currentTarget.style.color = T.muted)}
           >
-            ✕
+            <Bell size={17} strokeWidth={1.8} />
+            <span style={{
+              position: 'absolute', top: 6, right: 7,
+              width: 8, height: 8, borderRadius: '50%',
+              background: T.primary,
+              boxShadow: '0 0 0 2px #ffffff',
+            }} />
           </button>
-        )}
+
+          {showNotifications && (
+            <div style={{
+              position: 'absolute', right: 0, top: 46, width: 290, maxWidth: 'calc(100vw - 32px)',
+              background: '#ffffff', border: `1px solid ${T.border}`,
+              borderRadius: 12, padding: '14px 16px', zIndex: 100,
+              boxShadow: '0 12px 30px rgba(15, 23, 42, 0.12)',
+            }}>
+              <div style={{ fontFamily: FONTS.heading, fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 12 }}>
+                Activity & Updates
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5, color: '#374151' }}>
+                <div className="flex items-start gap-2.5">
+                  <Sparkles size={15} color={T.primary} style={{ marginTop: 2, flexShrink: 0 }} />
+                  <span><strong>New module ready:</strong> React Hooks & Router deep dive.</span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Flame size={15} color="#d97706" style={{ marginTop: 2, flexShrink: 0 }} />
+                  <span><strong>Study streak:</strong> Keep completing daily lessons.</span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Award size={15} color={T.green} style={{ marginTop: 2, flexShrink: 0 }} />
+                  <span><strong>Milestone:</strong> Track completion updates live.</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* User Profile Chip */}
+        <div style={{ position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => setShowProfileMenu(v => !v)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              background: '#ffffff', border: `1px solid ${T.border}`,
+              borderRadius: 999, padding: '4px 12px 4px 5px',
+              cursor: 'pointer', boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
+              userSelect: 'none',
+            }}
+          >
+            <div style={{
+              width: 30, height: 30, borderRadius: '50%',
+              background: T.primary,
+              color: '#ffffff', fontFamily: FONTS.heading, fontWeight: 700, fontSize: 13,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              {displayName.charAt(0)}
+            </div>
+
+            <div className="hidden sm:flex flex-col text-left">
+              <span style={{ fontSize: 13, fontWeight: 600, color: T.text, lineHeight: 1.1 }}>
+                {displayName}
+              </span>
+              {roleName && roleName.toLowerCase() !== displayName.toLowerCase() && (
+                <span style={{ fontSize: 11, color: T.muted, marginTop: 1 }}>
+                  {roleName}
+                </span>
+              )}
+            </div>
+
+            <ChevronDown size={14} color={T.muted} />
+          </button>
+
+          {showProfileMenu && (
+            <div style={{
+              position: 'absolute', right: 0, top: 46, width: 210,
+              background: '#ffffff', border: `1px solid ${T.border}`,
+              borderRadius: 12, padding: 8, zIndex: 100,
+              boxShadow: '0 12px 30px rgba(15, 23, 42, 0.12)',
+            }}>
+              <div style={{ padding: '8px 12px', borderBottom: `1px solid ${T.surface2}`, fontSize: 12, color: T.muted }}>
+                Signed in as <strong style={{ color: T.text }}>{displayName}</strong>
+                <div style={{ fontFamily: FONTS.mono, fontSize: 10.5, color: T.primary, marginTop: 2 }}>
+                  {roleName} Access
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setShowProfileMenu(false); onNav?.('profile'); }}
+                style={{
+                  width: '100%', textAlign: 'left', background: 'none',
+                  border: 'none', padding: '8px 12px', fontSize: 12.5,
+                  color: '#374151', fontWeight: 600, cursor: 'pointer',
+                  borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8, marginTop: 4,
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = T.surface2)}
+                onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+              >
+                <BarChart3 size={15} color={T.muted} /> My Progress
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowProfileMenu(false); onNav?.('interview'); }}
+                style={{
+                  width: '100%', textAlign: 'left', background: 'none',
+                  border: 'none', padding: '8px 12px', fontSize: 12.5,
+                  color: '#374151', fontWeight: 600, cursor: 'pointer',
+                  borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8,
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = T.surface2)}
+                onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+              >
+                <MessageSquareText size={15} color={T.muted} /> Interview Prep
+              </button>
+              <div style={{ height: 1, background: T.surface2, margin: '4px 0' }} />
+              <button
+                type="button"
+                onClick={onLogout}
+                style={{
+                  width: '100%', textAlign: 'left', background: 'none',
+                  border: 'none', padding: '8px 12px', fontSize: 12.5,
+                  color: '#dc2626', fontWeight: 600, cursor: 'pointer',
+                  borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8,
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = '#fef2f2')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'none')}
+              >
+                <LogOut size={15} /> Sign Out
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 /* ─── View Switcher ─── */
-function ViewContent({ view, onNav, user, notes, setNotes, canEditNotes, pendingDrawerNote, clearPendingDrawer, domains, onAddTopic }) {
+function ViewContent({ view, onNav, user, notes, setNotes, canEditNotes, pendingDrawerNote, clearPendingDrawer, domains, onAddTopic, onResumeNote }) {
   const style = {
     minHeight: 200,
     transition: 'opacity 0.2s ease, transform 0.2s ease',
@@ -348,7 +501,7 @@ function ViewContent({ view, onNav, user, notes, setNotes, canEditNotes, pending
     transform: 'translateY(0)',
   };
 
-  if (view === 'home')           return <div style={style}><ViewHome onNav={onNav} /></div>;
+  if (view === 'home')           return <div style={style}><ViewHome onNav={onNav} user={user} notes={notes} domains={domains} onResumeNote={onResumeNote} /></div>;
   if (view === 'domains')        return <div style={style}><ViewDomains onNav={onNav} domains={domains} canEdit={canEditNotes} onAddTopic={onAddTopic} /></div>;
   if (view.startsWith('notes-')) return (
     <div style={style}>
@@ -450,6 +603,13 @@ function Dashboard({ user, onLogout, notes, setNotes }) {
     setPendingDrawerNote(note); // ViewNotes will consume this
   }
 
+  function handleResumeNote(note, slug) {
+    const targetView = SLUG_TO_VIEW[slug] || 'notes-fs';
+    setSearchQuery('');
+    setView(targetView);
+    setPendingDrawerNote({ ...note, _slug: slug });
+  }
+
   useEffect(() => {
     setMobileNav(false);
   }, [view]);
@@ -483,8 +643,10 @@ function Dashboard({ user, onLogout, notes, setNotes }) {
           setSearchQuery={handleSetSearch}
           onMenuOpen={() => setMobileNav(true)}
           domains={dynamicDomains}
+          user={user}
+          onLogout={onLogout}
+          onNav={(v) => { setView(v); setSearchQuery(''); }}
         />
-        {view === 'home' && !isSearching && <StatsStrip notes={notes} />}
  
         {isSearching ? (
           <SearchResults
@@ -505,6 +667,7 @@ function Dashboard({ user, onLogout, notes, setNotes }) {
             clearPendingDrawer={() => setPendingDrawerNote(null)}
             domains={dynamicDomains}
             onAddTopic={handleAddTopic}
+            onResumeNote={handleResumeNote}
           />
         )}
       </main>
@@ -520,17 +683,25 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(savedUser || '');
   const [showDash,    setShowDash]    = useState(!!savedUser);
   const [loginVis,    setLoginVis]    = useState(!savedUser);
-  /* Shared notebook — stored in src/data/notes-store.json (not localStorage) */
+  /* Shared notebook — stored in Supabase (prod) or src/data/notes-store.json (dev) */
   const [notes, setNotes] = useState(null);
   const [notesLoading, setNotesLoading] = useState(true);
+  const notesRef = useRef(null);
+  const saveEpochRef = useRef(0);
+
+  useEffect(() => {
+    notesRef.current = notes;
+  }, [notes]);
 
   const reloadSharedNotes = useCallback(async () => {
-    setNotes(prev => {
-      if (!prev) setNotesLoading(true);
-      return prev;
-    });
+    const epochAtStart = saveEpochRef.current;
+    if (!notesRef.current) setNotesLoading(true);
     const data = await fetchNotes(DEFAULT_NOTES_V2);
-    setNotes(data);
+    // Do not clobber newer local edits made while fetch was in flight
+    if (saveEpochRef.current === epochAtStart) {
+      notesRef.current = data;
+      setNotes(data);
+    }
     setNotesLoading(false);
   }, []);
 
@@ -561,19 +732,20 @@ export default function App() {
   }, [notes, isLoggedIn, currentUser]);
 
   const setNotesShared = useCallback((updater) => {
-    setNotes(prev => {
-      const base = prev || DEFAULT_NOTES_V2;
-      const next = typeof updater === 'function' ? updater(base) : updater;
-      if (isAdmin(currentUser)) {
-        persistNotes(next).catch(err => {
-          window.alert(
-            `Could not save notes to project file:\n${err.message}\n\n` +
-            'Use npm run dev (not preview) so admin saves write to src/data/notes-store.json.'
-          );
-        });
-      }
-      return next;
-    });
+    const prev = notesRef.current || DEFAULT_NOTES_V2;
+    const next = typeof updater === 'function' ? updater(prev) : updater;
+    saveEpochRef.current += 1;
+    notesRef.current = next;
+    setNotes(next);
+
+    if (isAdmin(currentUser)) {
+      persistNotesChange(prev, next).catch(err => {
+        window.alert(
+          `Could not save notes to database:\n${err.message}\n\n` +
+          'Check your connection, Supabase configuration, or image size.'
+        );
+      });
+    }
   }, [currentUser]);
 
   const handleLogin = (username) => {

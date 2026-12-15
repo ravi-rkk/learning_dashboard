@@ -114,13 +114,14 @@ function ToolBtn({ title, onClick, children, accent }) {
         fontSize: 11,
         padding: '6px 10px',
         borderRadius: 6,
-        border: `1px solid ${accent ? accent + '55' : T.border}`,
-        background: accent ? `${accent}14` : T.surface3,
+        border: `1px solid ${accent ? accent + '55' : T.border2}`,
+        background: accent ? `${accent}14` : '#ffffff',
         color: accent || T.text,
         cursor: 'pointer',
         fontWeight: accent ? 700 : 500,
         transition: 'all 0.12s',
         whiteSpace: 'nowrap',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
       }}
     >
       {children}

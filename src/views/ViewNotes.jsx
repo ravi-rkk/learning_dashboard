@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { DOMAINS, FULL_STACK_STACKS } from '../data';
 import NotesView from '../components/NotesView';
 import NoteReader from '../components/NoteReader';
-import FullStackStacks from '../components/FullStackStacks';
 
 const INDEX_STATUS_ORDER = ['Complete', 'In Progress', 'Pending'];
 
@@ -20,7 +19,6 @@ function buildIndexOrder(notes) {
 export default function ViewNotes({ view, notes, setNotes, canEdit = false, pendingDrawerNote, clearPendingDrawer, domains = [] }) {
   const dom = domains.find(d => d.key === view) || domains[0] || DOMAINS[0];
   const slug = dom?.slug || 'full-stack';
-  const id = dom?.id || 'fs';
   const isFullStack = view === 'notes-fs';
   const allDomNotes = (notes && notes[slug]) || [];
 
@@ -46,14 +44,16 @@ export default function ViewNotes({ view, notes, setNotes, canEdit = false, pend
     if (readingNote) {
       sessionStorage.setItem('devatlas-active-note', JSON.stringify({ id: readingNote.id, _slug: slug }));
       sessionStorage.setItem('devatlas-active-note-edit', String(readerEditMode));
+      try {
+        localStorage.setItem('devatlas-last-note', JSON.stringify({ id: readingNote.id, slug }));
+      } catch {
+        /* ignore */
+      }
     } else {
       sessionStorage.removeItem('devatlas-active-note');
       sessionStorage.removeItem('devatlas-active-note-edit');
     }
   }, [readingNote, readerEditMode, slug]);
-
-  const prevViewRef = import.meta.env ? useState(() => view)[0] : view; // A simple way to keep initial view
-  const activeViewRef = { current: prevViewRef };
 
   const stackMeta = isFullStack && selectedStack
     ? FULL_STACK_STACKS.find(s => s.id === selectedStack)
@@ -87,10 +87,10 @@ export default function ViewNotes({ view, notes, setNotes, canEdit = false, pend
   useEffect(() => {
     if (!readingNote || readerEditMode) return;
     const fresh = allDomNotes.find(n => n.id === readingNote.id);
-    if (fresh && fresh.updatedAt !== readingNote.updatedAt) {
+    if (fresh && fresh !== readingNote) {
       setReadingNote(fresh);
     }
-  }, [allDomNotes, readingNote?.id, readingNote?.updatedAt, readerEditMode]);
+  }, [allDomNotes, readingNote, readerEditMode]);
 
   useEffect(() => {
     if (pendingDrawerNote) {
@@ -133,39 +133,31 @@ export default function ViewNotes({ view, notes, setNotes, canEdit = false, pend
       normalized.images = Array.isArray(normalized.images) ? normalized.images : [];
     }
 
-    let savedNote = null;
+    const existing = allDomNotes.find(n => n.id === noteId);
+    const savedNote = existing ? { ...existing, ...normalized } : null;
 
-    setNotes(prev => {
-      const next = {
-        ...prev,
-        [slug]: prev[slug].map(n => {
-          if (n.id !== noteId) return n;
-          savedNote = { ...n, ...normalized };
-          return savedNote;
-        }),
-      };
-      return next;
-    });
+    setNotes(prev => ({
+      ...prev,
+      [slug]: (prev[slug] || []).map(n => (n.id !== noteId ? n : { ...n, ...normalized })),
+    }));
 
     if (savedNote) {
       setReadingNote(savedNote);
     }
+    setReaderEditMode(false);
   }
 
   function patchNote(noteId, field, val) {
-    if (!canEdit) return;
-    setNotes(prev => {
-      const next = {
-        ...prev,
-        [slug]: prev[slug].map(n => {
-          if (n.id !== noteId) return n;
-          const updated = { ...n, [field]: val, updatedAt: 'just now' };
-          if (readingNote?.id === noteId) setReadingNote(updated);
-          return updated;
-        }),
-      };
-      return next;
-    });
+    if (!canEdit && field !== 'status') return;
+    setNotes(prev => ({
+      ...prev,
+      [slug]: (prev[slug] || []).map(n =>
+        n.id !== noteId ? n : { ...n, [field]: val, updatedAt: 'just now' }
+      ),
+    }));
+    if (readingNote?.id === noteId) {
+      setReadingNote(prev => (prev ? { ...prev, [field]: val, updatedAt: 'just now' } : prev));
+    }
   }
 
   function deleteNote(noteId) {
@@ -211,35 +203,40 @@ export default function ViewNotes({ view, notes, setNotes, canEdit = false, pend
     ? { ...dom, label: stackMeta.label, icon: stackMeta.icon, color: stackMeta.color }
     : dom;
 
+  const prevNote = selectedIndex > 0 ? indexOrder[selectedIndex - 1] : null;
+  const nextNote = selectedIndex >= 0 && selectedIndex < indexOrder.length - 1 ? indexOrder[selectedIndex + 1] : null;
+
   const reader = readingNote ? (
     <NoteReader
-      key={`${readingNote.id}-${readingNote.updatedAt}`}
+      key={readingNote.id}
       note={readingNote}
       domain={readerDomain}
       indexMeta={indexMeta}
+      courseNotes={indexOrder}
+      availableStacks={isFullStack && !selectedStack ? FULL_STACK_STACKS : []}
+      prevNote={prevNote}
+      nextNote={nextNote}
       onBack={closeReader}
+      onSelectNote={(n) => openNote(n, false)}
       onPrev={() => goToAdjacent(-1)}
       onNext={() => goToAdjacent(1)}
+      onCompleteAndNext={() => {
+        if (readingNote.status !== 'Complete') {
+          patchNote(readingNote.id, 'status', 'Complete');
+        }
+        if (nextNote) {
+          openNote(nextNote, false);
+        } else {
+          closeReader();
+        }
+      }}
       onSaveNote={saveNoteFields}
+      onPatchNote={patchNote}
       onDeleteNote={canEdit ? () => deleteNote(readingNote.id) : undefined}
       canEdit={canEdit}
       initialEditMode={readerEditMode}
     />
   ) : null;
-
-  if (isFullStack && !selectedStack && !readingNote) {
-    return (
-      <>
-        {reader && createPortal(reader, document.body)}
-        <FullStackStacks
-          stacks={FULL_STACK_STACKS}
-          notes={allDomNotes}
-          domain={dom}
-          onSelectStack={setSelectedStack}
-        />
-      </>
-    );
-  }
 
   return (
     <>
@@ -247,7 +244,11 @@ export default function ViewNotes({ view, notes, setNotes, canEdit = false, pend
       <NotesView
         domain={dom}
         stackMeta={stackMeta}
+        selectedStack={selectedStack}
         onBackToStacks={isFullStack && selectedStack ? () => setSelectedStack(null) : undefined}
+        onSelectStack={isFullStack ? setSelectedStack : undefined}
+        availableStacks={isFullStack ? FULL_STACK_STACKS : []}
+        allDomNotes={allDomNotes}
         notes={domNotes}
         canEdit={canEdit}
         editMode={editMode}
